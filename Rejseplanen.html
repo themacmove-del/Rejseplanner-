@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rejseplanner – find din drømmetur</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=Inter:wght@400;500;600&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --sky: #0077B6;
+    --ocean: #023E8A;
+    --sand: #F8F3E8;
+    --sun: #FFB703;
+    --foam: #FFFFFF;
+    --ink: #1A1A2E;
+    --muted: #6B7280;
+    --success: #10B981;
+    --card-bg: #FFFFFF;
+    --border: #E5E7EB;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--sand);
+    color: var(--ink);
+    min-height: 100vh;
+  }
+
+  /* HEADER */
+  header {
+    background: var(--ocean);
+    padding: 18px 24px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .logo-mark {
+    width: 36px; height: 36px;
+    background: var(--sun);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  header h1 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.3rem;
+    color: var(--foam);
+    letter-spacing: -0.02em;
+  }
+  header p {
+    font-size: 0.75rem;
+    color: rgba(255,255,255,0.6);
+    margin-top: 1px;
+  }
+
+  /* HERO INPUT */
+  .hero {
+    background: linear-gradient(160deg, var(--ocean) 0%, var(--sky) 100%);
+    padding: 40px 24px 48px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::after {
+    content: '';
+    position: absolute;
+    bottom: -2px; left: 0; right: 0;
+    height: 28px;
+    background: var(--sand);
+    clip-path: ellipse(55% 100% at 50% 100%);
+  }
+  .hero-label {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--sun);
+    margin-bottom: 10px;
+  }
+  .hero h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(1.5rem, 5vw, 2.2rem);
+    font-weight: 800;
+    color: var(--foam);
+    line-height: 1.15;
+    margin-bottom: 24px;
+    letter-spacing: -0.03em;
+  }
+  .hero h2 span { color: var(--sun); }
+
+  .input-card {
+    background: rgba(255,255,255,0.1);
+    border: 1.5px solid rgba(255,255,255,0.2);
+    border-radius: 16px;
+    padding: 16px;
+    backdrop-filter: blur(8px);
+  }
+  textarea {
+    width: 100%;
+    background: var(--foam);
+    border: 2px solid transparent;
+    border-radius: 10px;
+    padding: 14px 16px;
+    font-family: 'Inter', sans-serif;
+    font-size: 0.95rem;
+    color: var(--ink);
+    resize: none;
+    min-height: 110px;
+    outline: none;
+    transition: border-color 0.2s;
+    line-height: 1.5;
+  }
+  textarea:focus { border-color: var(--sun); }
+  textarea::placeholder { color: #9CA3AF; }
+
+  .input-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 10px;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .example-chips {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .chip {
+    background: rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.25);
+    color: var(--foam);
+    font-size: 0.72rem;
+    padding: 4px 10px;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: background 0.15s;
+    font-family: 'Inter', sans-serif;
+  }
+  .chip:hover { background: rgba(255,255,255,0.28); }
+
+  .search-btn {
+    background: var(--sun);
+    color: var(--ink);
+    border: none;
+    border-radius: 10px;
+    padding: 12px 24px;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .search-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(255,183,3,0.4); }
+  .search-btn:active { transform: none; }
+  .search-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  /* MAIN CONTENT */
+  main { padding: 24px 16px 60px; max-width: 680px; margin: 0 auto; }
+
+  /* LOADING */
+  .loading {
+    display: none;
+    text-align: center;
+    padding: 48px 0;
+  }
+  .loading.show { display: block; }
+  .wave-dots {
+    display: flex; justify-content: center; gap: 8px; margin-bottom: 16px;
+  }
+  .wave-dots span {
+    width: 10px; height: 10px;
+    background: var(--sky);
+    border-radius: 50%;
+    animation: wave 1.2s ease-in-out infinite;
+  }
+  .wave-dots span:nth-child(2) { animation-delay: 0.15s; }
+  .wave-dots span:nth-child(3) { animation-delay: 0.3s; }
+  @keyframes wave {
+    0%, 60%, 100% { transform: translateY(0); }
+    30% { transform: translateY(-12px); }
+  }
+  .loading p { color: var(--muted); font-size: 0.9rem; }
+
+  /* RESULTS */
+  #results { display: none; }
+  #results.show { display: block; }
+
+  .results-intro {
+    margin-bottom: 20px;
+  }
+  .results-intro h3 {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.2rem;
+    font-weight: 800;
+    color: var(--ocean);
+    margin-bottom: 4px;
+  }
+  .results-intro p { font-size: 0.85rem; color: var(--muted); }
+
+  /* SECTIONS */
+  .section {
+    background: var(--card-bg);
+    border-radius: 14px;
+    border: 1.5px solid var(--border);
+    margin-bottom: 14px;
+    overflow: hidden;
+  }
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 16px;
+    border-bottom: 1.5px solid var(--border);
+    background: #FAFAFA;
+  }
+  .section-icon {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+  .icon-fly { background: #EFF6FF; }
+  .icon-hotel { background: #F0FDF4; }
+  .icon-transport { background: #FFF7ED; }
+  .icon-activities { background: #FAF5FF; }
+  .icon-budget { background: #FFF1F2; }
+
+  .section-header h4 {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .section-body { padding: 16px; }
+
+  /* Destination cards */
+  .destination-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .dest-card {
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    position: relative;
+  }
+  .dest-card.top-pick {
+    border-color: var(--sun);
+    background: #FFFDF0;
+  }
+  .top-badge {
+    position: absolute;
+    top: -10px; right: 12px;
+    background: var(--sun);
+    color: var(--ink);
+    font-size: 0.65rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-family: 'Syne', sans-serif;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  .dest-name {
+    font-family: 'Syne', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 2px;
+  }
+  .dest-meta {
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .price-row {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    margin-bottom: 10px;
+  }
+  .price-est {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.4rem;
+    font-weight: 800;
+    color: var(--sky);
+  }
+  .price-label { font-size: 0.75rem; color: var(--muted); }
+  .book-links {
+    display: flex; gap: 6px; flex-wrap: wrap;
+  }
+  .book-link {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: var(--ocean);
+    color: var(--foam);
+    text-decoration: none;
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 6px;
+    transition: background 0.15s;
+  }
+  .book-link:hover { background: var(--sky); }
+  .book-link.secondary {
+    background: transparent;
+    color: var(--ocean);
+    border: 1.5px solid var(--ocean);
+  }
+  .book-link.secondary:hover { background: var(--ocean); color: var(--foam); }
+
+  /* Hotel rows */
+  .hotel-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    gap: 10px;
+  }
+  .hotel-row:last-child { border-bottom: none; }
+  .hotel-info { flex: 1; }
+  .hotel-name { font-weight: 600; font-size: 0.9rem; }
+  .hotel-stars { color: var(--sun); font-size: 0.8rem; }
+  .hotel-price { font-family: 'Syne', sans-serif; font-weight: 700; color: var(--sky); font-size: 1rem; white-space: nowrap; }
+
+  /* Transport */
+  .transport-item {
+    display: flex; gap: 10px; align-items: flex-start;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .transport-item:last-child { border-bottom: none; }
+  .transport-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--sky);
+    flex-shrink: 0;
+    margin-top: 6px;
+  }
+  .transport-text { font-size: 0.85rem; line-height: 1.5; }
+  .transport-text strong { font-weight: 600; }
+
+  /* Activities */
+  .activity-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .activity-item {
+    background: #F8F9FA;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.82rem;
+    line-height: 1.4;
+  }
+  .activity-emoji { font-size: 1.2rem; margin-bottom: 4px; display: block; }
+  .activity-name { font-weight: 600; color: var(--ink); }
+  .activity-cost { color: var(--muted); font-size: 0.75rem; margin-top: 2px; }
+
+  /* Budget */
+  .budget-table { width: 100%; border-collapse: collapse; }
+  .budget-table tr { border-bottom: 1px solid var(--border); }
+  .budget-table tr:last-child { border-bottom: none; }
+  .budget-table td { padding: 8px 4px; font-size: 0.87rem; }
+  .budget-table td:last-child { text-align: right; font-weight: 600; }
+  .budget-total td {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1rem;
+    padding-top: 14px;
+    border-top: 2px solid var(--ink);
+    border-bottom: none;
+  }
+  .budget-ok { color: var(--success); }
+  .budget-warn { color: #EF4444; }
+
+  .budget-meter {
+    margin-top: 14px;
+    background: var(--border);
+    border-radius: 6px;
+    height: 8px;
+    overflow: hidden;
+  }
+  .budget-fill {
+    height: 100%;
+    border-radius: 6px;
+    background: linear-gradient(90deg, var(--success), var(--sky));
+    transition: width 1s ease;
+  }
+  .budget-note {
+    margin-top: 10px;
+    font-size: 0.78rem;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  /* Tips banner */
+  .tips-banner {
+    background: linear-gradient(135deg, var(--ocean), var(--sky));
+    border-radius: 12px;
+    padding: 16px;
+    color: var(--foam);
+    margin-top: 8px;
+  }
+  .tips-banner h5 {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+    color: var(--sun);
+  }
+  .tips-banner ul { list-style: none; padding: 0; }
+  .tips-banner li { font-size: 0.82rem; padding: 3px 0; padding-left: 14px; position: relative; }
+  .tips-banner li::before { content: '→'; position: absolute; left: 0; color: var(--sun); }
+
+  /* Error */
+  .error-box {
+    background: #FFF1F2;
+    border: 1.5px solid #FECDD3;
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+    color: #BE123C;
+    font-size: 0.9rem;
+    display: none;
+  }
+  .error-box.show { display: block; }
+
+  /* Disclaimer */
+  .disclaimer {
+    text-align: center;
+    font-size: 0.72rem;
+    color: var(--muted);
+    margin-top: 24px;
+    line-height: 1.6;
+  }
+
+  @media (max-width: 420px) {
+    .activity-grid { grid-template-columns: 1fr; }
+    .hero { padding: 32px 16px 44px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-mark">✈️</div>
+  <div>
+    <h1>Rejseplanner</h1>
+    <p>AI-drevet · Skriv naturligt · Få alt på ét sted</p>
+  </div>
+</header>
+
+<div class="hero">
+  <div style="max-width:680px; margin:0 auto; position:relative; z-index:1;">
+    <p class="hero-label">Din personlige rejseassistent</p>
+    <h2>Beskriv din<br><span>drømmetur</span></h2>
+    <div class="input-card">
+      <textarea id="queryInput" placeholder='F.eks. "Vi er 2 voksne og 2 børn fra Brøndby Strand. Budget 5.000 kr. i juli. Vi vil have sol, strand og kort rejsetid."'></textarea>
+      <div class="input-footer">
+        <div class="example-chips">
+          <span class="chip" onclick="fillExample(0)">🌊 Familieferie</span>
+          <span class="chip" onclick="fillExample(1)">🍕 Par-weekend</span>
+          <span class="chip" onclick="fillExample(2)">☀️ Budgetferie</span>
+        </div>
+        <button class="search-btn" id="searchBtn" onclick="planTrip()">Find min rejse →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<main>
+  <div class="loading" id="loading">
+    <div class="wave-dots"><span></span><span></span><span></span></div>
+    <p>Analyserer din drømmetur…</p>
+  </div>
+
+  <div class="error-box" id="errorBox"></div>
+
+  <div id="results"></div>
+</main>
+
+<script>
+const EXAMPLES = [
+  "Vi er 2 voksne og 2 børn (6 og 9 år) fra Brøndby Strand. Budget 5.000 kr. i juli. Vi vil have sol, strand og kort rejsetid.",
+  "Vi er 2 voksne fra København. Budget 8.000 kr. i september. Romantisk weekendtur med god mad og kultur.",
+  "Jeg rejser alene fra Aarhus. Budget 3.000 kr. i august. Vil gerne til varmere klima og have strand og ro."
+];
+
+function fillExample(i) {
+  document.getElementById('queryInput').value = EXAMPLES[i];
+}
+
+async function planTrip() {
+  const query = document.getElementById('queryInput').value.trim();
+  if (!query) {
+    document.getElementById('queryInput').focus();
+    return;
+  }
+
+  const btn = document.getElementById('searchBtn');
+  const loading = document.getElementById('loading');
+  const results = document.getElementById('results');
+  const errorBox = document.getElementById('errorBox');
+
+  btn.disabled = true;
+  btn.textContent = 'Planlægger…';
+  loading.classList.add('show');
+  results.classList.remove('show');
+  results.innerHTML = '';
+  errorBox.classList.remove('show');
+
+  const systemPrompt = `Du er en ekspert dansk rejseplanlægger. Analyser brugerens rejseforespørgsel og returner KUN et JSON-objekt (ingen markdown, ingen forklaring, ingen kode-blokke).
+
+JSON-strukturen skal være præcis:
+{
+  "summary": "kort opsummering af turen (max 1 sætning)",
+  "destinations": [
+    {
+      "name": "Destinationsnavn, Land",
+      "flag": "🇪🇸",
+      "flightTimeHours": 2.5,
+      "flightEstimatePerPerson": 650,
+      "whyRecommended": "kort begrundelse",
+      "topPick": true,
+      "flightSearchUrl": "https://www.google.com/travel/flights?...",
+      "ryanairUrl": "https://www.ryanair.com/...",
+      "hotels": [
+        { "name": "Hotelnavn", "stars": 3, "pricePerNightTotal": 700, "bookingUrl": "https://www.booking.com/..." },
+        { "name": "Hotelnavn 2", "stars": 2, "pricePerNightTotal": 450, "bookingUrl": "https://www.booking.com/..." }
+      ]
+    }
+  ],
+  "transport": [
+    { "step": "Brøndby Strand → CPH Lufthavn", "description": "S-tog linje A, ca. 35 min, 36 kr. pr. person" },
+    { "step": "Destination: lokaltransport", "description": "Bus og metro dækker stranden godt. Dagskort ca. 60 kr." }
+  ],
+  "activities": [
+    { "name": "Stranddag", "emoji": "🏖️", "cost": "Gratis" },
+    { "name": "Vandpark", "emoji": "💦", "cost": "ca. 200 kr./person" },
+    { "name": "Lokal madtur", "emoji": "🍽️", "cost": "ca. 150 kr./person" },
+    { "name": "Snorkling", "emoji": "🤿", "cost": "ca. 120 kr./person" }
+  ],
+  "budget": {
+    "totalBudget": 5000,
+    "breakdown": [
+      { "label": "Fly (alle)", "estimate": 2600 },
+      { "label": "Hotel (7 nætter)", "estimate": 1400 },
+      { "label": "Transport til/fra lufthavn", "estimate": 288 },
+      { "label": "Mad og aktiviteter", "estimate": 600 }
+    ],
+    "totalEstimate": 4888,
+    "savingTips": ["Book fly 6-8 uger i forvejen", "Medbring madpakker til stranden", "Brug lokale supermarkeder til morgenmad"]
+  }
+}
+
+Regler:
+- Destinationer skal passe til sæson, budget og præferencer
+- Flypriser skal være REALISTISKE estimater for ruten fra CPH (eller nærmeste lufthavn)
+- Bed om 2-3 destinationer, sorteret med bedste anbefaling først (topPick: true kun på én)
+- Google Flights URL format: https://www.google.com/travel/flights?q=Flights+to+[destination]+from+CPH
+- Booking.com URL format: https://www.booking.com/searchresults.da.html?ss=[destination]&checkin=2025-07-01&checkout=2025-07-08&group_adults=2&group_children=2
+- Svar KUN med JSON, ingen anden tekst`;
+
+  try {
+    const response = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 1800,
+        system: systemPrompt,
+        messages: [{ role: "user", content: query }]
+      })
+    });
+
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error?.message || 'API fejl');
+
+    const raw = data.content.map(b => b.text || '').join('');
+    const clean = raw.replace(/```json|```/g, '').trim();
+    const trip = JSON.parse(clean);
+
+    renderResults(trip, query);
+
+  } catch (err) {
+    console.error(err);
+    errorBox.textContent = '⚠️ Noget gik galt. Prøv at beskrive din rejse lidt anderledes.';
+    errorBox.classList.add('show');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Find min rejse →';
+    loading.classList.remove('show');
+  }
+}
+
+function renderResults(trip, query) {
+  const results = document.getElementById('results');
+
+  const budgetPct = Math.min(100, Math.round((trip.budget.totalEstimate / trip.budget.totalBudget) * 100));
+  const budgetOk = trip.budget.totalEstimate <= trip.budget.totalBudget;
+
+  let destHTML = trip.destinations.map(d => `
+    <div class="dest-card ${d.topPick ? 'top-pick' : ''}">
+      ${d.topPick ? '<span class="top-badge">Bedste valg</span>' : ''}
+      <div class="dest-name">${d.flag} ${d.name}</div>
+      <div class="dest-meta">✈️ ${d.flightTimeHours}t flyvetid · ${d.whyRecommended}</div>
+      <div class="price-row">
+        <span class="price-est">~${d.flightEstimatePerPerson.toLocaleString('da')} kr.</span>
+        <span class="price-label">pr. person (fly)</span>
+      </div>
+      <div class="book-links">
+        <a class="book-link" href="${d.flightSearchUrl}" target="_blank" rel="noopener">🔍 Søg fly på Google Flights</a>
+        ${d.ryanairUrl ? `<a class="book-link secondary" href="${d.ryanairUrl}" target="_blank" rel="noopener">Ryanair</a>` : ''}
+      </div>
+      ${d.hotels && d.hotels.length ? `
+        <div style="margin-top:12px; padding-top:12px; border-top:1px solid #E5E7EB;">
+          <div style="font-size:0.78rem; font-weight:600; color:#6B7280; margin-bottom:6px; text-transform:uppercase; letter-spacing:0.05em;">Hoteller</div>
+          ${d.hotels.map(h => `
+            <div class="hotel-row">
+              <div class="hotel-info">
+                <div class="hotel-name">${h.name}</div>
+                <div class="hotel-stars">${'★'.repeat(h.stars)}${'☆'.repeat(5 - h.stars)}</div>
+              </div>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <div class="hotel-price">${h.pricePerNightTotal.toLocaleString('da')} kr./nat</div>
+                <a class="book-link" href="${h.bookingUrl}" target="_blank" rel="noopener" style="font-size:0.7rem; padding:5px 10px;">Book</a>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      ` : ''}
+    </div>
+  `).join('');
+
+  let transportHTML = trip.transport.map(t => `
+    <div class="transport-item">
+      <div class="transport-dot"></div>
+      <div class="transport-text"><strong>${t.step}</strong><br>${t.description}</div>
+    </div>
+  `).join('');
+
+  let activitiesHTML = trip.activities.map(a => `
+    <div class="activity-item">
+      <span class="activity-emoji">${a.emoji}</span>
+      <div class="activity-name">${a.name}</div>
+      <div class="activity-cost">${a.cost}</div>
+    </div>
+  `).join('');
+
+  let budgetRows = trip.budget.breakdown.map(b => `
+    <tr>
+      <td>${b.label}</td>
+      <td>${b.estimate.toLocaleString('da')} kr.</td>
+    </tr>
+  `).join('');
+
+  let tipsHTML = trip.budget.savingTips.map(t => `<li>${t}</li>`).join('');
+
+  results.innerHTML = `
+    <div class="results-intro">
+      <h3>Din rejseplan er klar 🎉</h3>
+      <p>${trip.summary}</p>
+    </div>
+
+    <div class="section">
+      <div class="section-header">
+        <div class="section-icon icon-fly">✈️</div>
+        <h4>Billigste fly</h4>
+      </div>
+      <div class="section-body">
+        <div class="destination-grid">${destHTML}</div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-header">
+        <div class="section-icon icon-transport">🚆</div>
+        <h4>Transport til/fra lufthavn</h4>
+      </div>
+      <div class="section-body">${transportHTML}</div>
+    </div>
+
+    <div class="section">
+      <div class="section-header">
+        <div class="section-icon icon-activities">🏄</div>
+        <h4>Aktiviteter på destinationen</h4>
+      </div>
+      <div class="section-body">
+        <div class="activity-grid">${activitiesHTML}</div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-header">
+        <div class="section-icon icon-budget">💰</div>
+        <h4>Samlet budgetoverblik</h4>
+      </div>
+      <div class="section-body">
+        <table class="budget-table">
+          ${budgetRows}
+          <tr class="budget-total">
+            <td>Samlet estimat</td>
+            <td class="${budgetOk ? 'budget-ok' : 'budget-warn'}">${trip.budget.totalEstimate.toLocaleString('da')} kr.</td>
+          </tr>
+        </table>
+        <div class="budget-meter">
+          <div class="budget-fill" style="width:${budgetPct}%"></div>
+        </div>
+        <div class="budget-note">
+          ${budgetOk
+            ? `✅ Inden for budget — du har ~${(trip.budget.totalBudget - trip.budget.totalEstimate).toLocaleString('da')} kr. til overs til lommepenge og uforudsete udgifter.`
+            : `⚠️ Estimatet overstiger budgettet med ~${(trip.budget.totalEstimate - trip.budget.totalBudget).toLocaleString('da')} kr. Overvej at vælge en billigere destination eller kortere rejse.`
+          }
+        </div>
+        <div class="tips-banner" style="margin-top:14px;">
+          <h5>Sparetips</h5>
+          <ul>${tipsHTML}</ul>
+        </div>
+      </div>
+    </div>
+
+    <p class="disclaimer">Priser er estimater baseret på historiske data og varierer. Klik på links for aktuelle priser. Rejseplanner er ikke tilknyttet flyselskaber eller hoteller.</p>
+  `;
+
+  results.classList.add('show');
+  results.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// Allow Enter+Ctrl to submit
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('queryInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) planTrip();
+  });
+});
+</script>
+</body>
+</html>
